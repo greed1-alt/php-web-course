@@ -1,0 +1,30 @@
+{#
+    Что это: Фрагмент формы поиска клиентов.
+    Что делает: Поле поиска, сортировка и фильтр: с заказами, без заказов, новые.
+#}
+{# Форма поиска и сортировки: GET, потому что данные не меняются #}
+<form class="filters" action="{{ path('customer_index') }}" method="get" role="search">
+    <div class="field">
+        <label for="search">Поиск</label>
+        <input id="search" name="search" type="search" value="{{ search }}" maxlength="100" placeholder="Имя, email или компания">
+    </div>
+    <div class="field">
+        <label for="sort">Сортировка</label>
+        <select id="sort" name="sort">
+            {% for value, label in {id: 'По номеру', name: 'По имени', email: 'По email'} %}
+                <option value="{{ value }}"{% if value == sort %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="field">
+        <label for="filter">Показать</label>
+        <select id="filter" name="filter">
+            {% for value, label in filters|default({all: 'Все'}) %}
+                <option value="{{ value }}"{% if value == filter|default('all') %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <button type="submit">Применить</button>
+    </div>
+</form>

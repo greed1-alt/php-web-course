@@ -1,0 +1,20 @@
+{#
+    Что это: Страница регистрации (ЛР 6).
+    Что делает: Форма регистрации нового пользователя.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Регистрация{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Регистрация</h1>
+        <p class="muted">Новый пользователь получает роль ROLE_USER. Расширенные права выдаёт администратор.</p>
+        {{ form_start(form, {attr: {class: 'form-grid', novalidate: 'novalidate'}}) }}
+            {{ form_widget(form) }}
+            <div class="actions">
+                <button type="submit">Зарегистрироваться</button>
+            </div>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

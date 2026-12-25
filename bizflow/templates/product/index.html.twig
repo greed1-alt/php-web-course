@@ -1,0 +1,54 @@
+{#
+    Что это: Страница каталога.
+    Что делает: Таблица тарифов, модулей и услуг.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Товары{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Товары: тарифы и услуги Parsimony</h1>
+        {% if is_granted('ROLE_MANAGER') %}
+            <p><a href="{{ path('product_new') }}">+ Новый товар</a></p>
+        {% endif %}
+        <div class="table-scroll">
+            <table>
+                <caption>Каталог: {{ products|length }} позиций</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Артикул</th>
+                        <th scope="col">Название</th>
+                        <th scope="col">Себестоимость, ₽</th>
+                        <th scope="col">Цена, ₽</th>
+                        <th scope="col">Наценка, ₽</th>
+                        <th scope="col">Мест</th>
+                        <th scope="col">Оплата</th>
+                        <th scope="col">Место в месяц, ₽</th>
+                        <th scope="col">В продаже</th>
+                        {% if is_granted('ROLE_MANAGER') %}<th scope="col">Действия</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                        <tr>
+                            <td>{{ product.sku|upper }}</td>
+                            <td><a href="{{ path('product_show', {id: product.id}) }}">{{ product.name }}</a></td>
+                            <td>{{ (product.costCents / 100)|number_format(2, ',', ' ') }}</td>
+                            <td>{{ (product.priceCents / 100)|number_format(2, ',', ' ') }}</td>
+                            <td>{{ (product.marginCents / 100)|number_format(2, ',', ' ') }}</td>
+                            <td>{{ product.seats ?? '—' }}</td>
+                            <td>{{ product.billingPeriod.label }}</td>
+                            {% set perSeat = product.seatPerMonthCents %}
+                            <td>{{ perSeat is null ? '—' : (perSeat / 100)|number_format(2, ',', ' ') }}</td>
+                            <td>{{ product.active ? 'да' : 'снят с продажи' }}</td>
+                            {% if is_granted('ROLE_MANAGER') %}
+                                <td><a href="{{ path('product_edit', {id: product.id}) }}">Изменить</a></td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

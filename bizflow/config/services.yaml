@@ -1,0 +1,55 @@
+# Что это: Настройка контейнера сервисов Symfony (с ЛР 7).
+# Что делает: Включает autowiring для всего src/, задаёт параметры (предел скидки 30 %, VIP-клиенты) и явно
+#   настраивает сервисы, которые не собрать по типам.
+
+# Сервисы приложения Parsimony (ЛР 7).
+# Всё из src/ регистрируется автоматически (autowiring по type hint, autoconfigure),
+# ниже — только то, что нужно задать явно.
+
+parameters:
+    # Предел итоговой скидки заказа, %: PricingService не даст больше.
+    business.max_discount: 30
+    # VIP-клиенты Parsimony (email контактного лица организации) и их скидка.
+    business.vip_customers:
+        - 'anna@example.com'     # АО «Север»
+        - 'dmitry@example.com'   # ООО «Волков и партнёры»
+    business.vip_discount: 15
+
+services:
+    # Настройки по умолчанию для сервисов этого файла
+    _defaults:
+        autowire: true       # зависимости подставляются по типу аргумента конструктора
+        autoconfigure: true  # теги для команд, подписчиков событий, voter'ов и т. п.
+
+    # Каждая реализация DiscountPolicyInterface получает тег — PricingService соберёт их все
+    _instanceof:
+        App\Service\Discount\DiscountPolicyInterface:
+            tags: ['app.discount_policy']
+
+    # Каждый класс из src/ — сервис с id = полное имя класса
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Exception/'
+            - '../src/Api/Dto/'
+            - '../src/Kernel.php'
+
+    # Явная настройка: список правил скидок по тегу и предел из параметра
+    App\Service\PricingService:
+        arguments:
+            $policies: !tagged_iterator app.discount_policy
+            $maxDiscountPercent: '%business.max_discount%'
+
+    # Явная настройка: скалярные аргументы автоматически не подставляются
+    App\Service\Discount\VipCustomerDiscountPolicy:
+        arguments:
+            $vipEmails: '%business.vip_customers%'
+            $percent: '%business.vip_discount%'
+
+    # Явная настройка (ЛР 9): MediaStorage получает именно хранилище media.storage из flysystem.yaml
+    App\Media\MediaStorage:
+        public: true   # чтобы тесты могли взять сервис из контейнера (иначе Symfony встроит его в контроллер)
+        arguments:
+            $storage: '@media.storage'

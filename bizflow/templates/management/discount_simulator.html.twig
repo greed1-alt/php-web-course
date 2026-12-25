@@ -1,0 +1,74 @@
+{#
+    Что это: Страница симулятора скидки (ЛР 12).
+    Что делает: Форма плана продаж, цены, себестоимости и скидки, сравнение двух сценариев и нужный рост объёма.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Симулятор скидки{% endblock %}
+
+{% macro money(cents) %}{{ (cents / 100)|number_format(2, ',', ' ') }} ₽{% endmacro %}
+{% macro margin(percent) %}{{ percent is null ? '—' : percent|number_format(2, ',', ' ') ~ ' %' }}{% endmacro %}
+
+{% block body %}
+    {% import _self as f %}
+    <section class="card">
+        <h1>Симулятор скидки</h1>
+        <p>Стоит ли давать скидку на тариф Parsimony? Введите план продаж, цену, себестоимость единицы и скидку —
+            система сравнит два сценария и посчитает, на сколько должны вырасти продажи, чтобы валовая прибыль не упала.</p>
+
+        <form id="simulator-form" class="form-grid" action="{{ path('management_discount_simulator') }}" method="get" novalidate>
+            {% for field, label in {
+                volume: 'Планируемый объём продаж, шт. (мест, подписок)',
+                price: 'Текущая цена единицы, ₽',
+                cost: 'Себестоимость единицы, ₽',
+                discount: 'Планируемая скидка, %'
+            } %}
+                <div class="field">
+                    <label for="{{ field }}">{{ label }}</label>
+                    <input id="{{ field }}" name="{{ field }}" value="{{ input[field] }}" inputmode="decimal" required
+                        {% if errors[field] is defined %}aria-invalid="true" aria-describedby="{{ field }}-error"{% endif %}>
+                    {% if errors[field] is defined %}<p class="message message--error" id="{{ field }}-error">{{ errors[field] }}</p>{% endif %}
+                </div>
+            {% endfor %}
+            <div class="actions"><button type="submit">Рассчитать</button></div>
+        </form>
+    </section>
+
+    {% if simulation %}
+        {% set a = simulation.withoutDiscount %}
+        {% set b = simulation.withDiscount %}
+        <section class="card">
+            <h2>Сравнение сценариев при объёме {{ a.volume|number_format(0, ',', ' ') }} шт.</h2>
+            <div class="table-scroll">
+                <table id="simulation-result">
+                    <thead>
+                        <tr><th scope="col">Показатель</th><th scope="col">Без скидки</th><th scope="col">Скидка {{ b.discountPercent }} %</th><th scope="col">Разница</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row">Выручка</th><td>{{ f.money(a.revenueCents) }}</td><td>{{ f.money(b.revenueCents) }}</td><td>{{ f.money(b.revenueCents - a.revenueCents) }}</td></tr>
+                        <tr><th scope="row">Сумма скидки</th><td>{{ f.money(a.discountCents) }}</td><td>{{ f.money(b.discountCents) }}</td><td>{{ f.money(b.discountCents - a.discountCents) }}</td></tr>
+                        <tr><th scope="row">Себестоимость</th><td>{{ f.money(a.costCents) }}</td><td>{{ f.money(b.costCents) }}</td><td>{{ f.money(b.costCents - a.costCents) }}</td></tr>
+                        <tr><th scope="row">Валовая прибыль</th><td>{{ f.money(a.grossProfitCents) }}</td><td>{{ f.money(b.grossProfitCents) }}</td><td><strong>{{ f.money(b.grossProfitCents - a.grossProfitCents) }}</strong></td></tr>
+                        <tr><th scope="row">Валовая маржа</th><td>{{ f.margin(a.grossMarginPercent) }}</td><td>{{ f.margin(b.grossMarginPercent) }}</td><td></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card" id="compensation">
+            <h2>Компенсация скидки объёмом</h2>
+            {% if simulation.compensable %}
+                {% set c = simulation.atRequiredVolume %}
+                <p>Чтобы валовая прибыль со скидкой {{ b.discountPercent }} % была не меньше, чем без скидки
+                    ({{ f.money(a.grossProfitCents) }}), нужно продать не меньше
+                    <strong>{{ simulation.requiredVolume|number_format(0, ',', ' ') }} шт.</strong> —
+                    рост объёма на <strong>{{ simulation.requiredGrowthPercent|number_format(2, ',', ' ') }} %</strong>.</p>
+                <p class="muted">При этом объёме: выручка {{ f.money(c.revenueCents) }}, валовая прибыль {{ f.money(c.grossProfitCents) }},
+                    маржа {{ f.margin(c.grossMarginPercent) }}. Формула: объём = ⌈прибыль без скидки / (цена × (1 − скидка) − себестоимость)⌉.</p>
+            {% else %}
+                <p class="message message--error">Компенсировать скидку объёмом нельзя: цена со скидкой не выше себестоимости,
+                    каждая продажа приносит убыток.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+{% endblock %}

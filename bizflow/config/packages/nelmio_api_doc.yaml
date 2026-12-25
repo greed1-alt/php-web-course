@@ -1,0 +1,100 @@
+# Что это: Настройка NelmioApiDocBundle (ЛР 8).
+# Что делает: Описание OpenAPI: название API, способ входа, общие параметры, схемы ApiError и PageMeta, имена
+#   моделей.
+
+# OpenAPI-документация (ЛР 8): /api/doc — Swagger UI, /api/doc.json — описание
+nelmio_api_doc:
+    documentation:
+        info:
+            title: Parsimony Sales API
+            description: |
+                REST API контура продаж задачника Parsimony: клиенты-организации, тарифы и заказы подписок.
+                Вход — та же сессия, что и на сайте (войдите на /login, затем откройте этот документ).
+                Ошибки возвращаются в едином формате ApiError (application/problem+json).
+            version: 1.0.0
+        servers:
+            - url: http://127.0.0.1:8000
+        components:
+            securitySchemes:
+                session:
+                    type: apiKey
+                    in: cookie
+                    name: PHPSESSID
+                    description: Сессионная cookie после входа на /login
+            parameters:
+                id:
+                    name: id
+                    in: path
+                    required: true
+                    schema: { type: integer, minimum: 1 }
+                page:
+                    name: page
+                    in: query
+                    description: Номер страницы, от 1
+                    schema: { type: integer, minimum: 1, default: 1 }
+                limit:
+                    name: limit
+                    in: query
+                    description: Записей на странице, от 1 до 100
+                    schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+                search:
+                    name: search
+                    in: query
+                    description: Поиск по тексту, до 100 символов
+                    schema: { type: string, maxLength: 100 }
+            schemas:
+                ApiError:
+                    type: object
+                    required: [type, title, status, detail, errors]
+                    properties:
+                        type: { type: string, example: /api/problems/validation-error }
+                        title: { type: string, example: Unprocessable Content }
+                        status: { type: integer, example: 422 }
+                        detail: { type: string, example: Данные не прошли проверку. }
+                        errors:
+                            type: array
+                            items:
+                                type: object
+                                properties:
+                                    field: { type: string, example: email }
+                                    message: { type: string, example: Некорректный email. }
+                PageMeta:
+                    type: object
+                    properties:
+                        page: { type: integer, example: 1 }
+                        limit: { type: integer, example: 20 }
+                        total: { type: integer, example: 50 }
+            responses:
+                BadRequest:
+                    description: Некорректный JSON, неизвестные поля или параметры запроса
+                    content: { application/problem+json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+                Unauthorized:
+                    description: Не выполнен вход
+                    content: { application/problem+json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+                Forbidden:
+                    description: Нет нужной роли или действие запрещено для этого заказа
+                    content: { application/problem+json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+                NotFound:
+                    description: Запись не найдена
+                    content: { application/problem+json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+                Conflict:
+                    description: Конфликт — email уже занят или переход статуса запрещён
+                    content: { application/problem+json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+                UnsupportedMediaType:
+                    description: Content-Type не application/json
+                    content: { application/problem+json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+                ValidationError:
+                    description: Данные не прошли проверку (errors — по полям)
+                    content: { application/problem+json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+    areas:
+        default:
+            path_patterns: ['^/api(?!/doc)']
+    models:
+        names:
+            - { alias: Customer, type: App\Entity\Customer, groups: ['customer:read'] }
+            - { alias: Product, type: App\Entity\Product, groups: ['product:read'] }
+            - { alias: SalesOrder, type: App\Entity\SalesOrder, groups: ['order:read'] }
+            - { alias: CreateCustomerRequest, type: App\Api\Dto\CreateCustomerRequest }
+            - { alias: UpdateCustomerRequest, type: App\Api\Dto\UpdateCustomerRequest }
+            - { alias: CreateOrderRequest, type: App\Api\Dto\CreateOrderRequest }
+            - { alias: ChangeOrderStatusRequest, type: App\Api\Dto\ChangeOrderStatusRequest }

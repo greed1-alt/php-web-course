@@ -1,0 +1,8 @@
+# Что это: Маршрут в формате YAML (ЛР 3).
+# Что делает: Описывает адрес /about вне контроллера — пример настройки маршрута в YAML.
+
+# Маршрут, описанный в YAML (ЛР 3)
+about:
+    path: /about
+    controller: App\Controller\HomeController::about
+    methods: [GET]

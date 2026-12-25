@@ -1,0 +1,10 @@
+{#
+    Что это: Фрагмент flash-сообщений.
+    Что делает: Выводит сообщения об успехе и ошибках из сессии и сразу их удаляет.
+#}
+{# app.flashes читает и сразу удаляет flash-сообщения из сессии #}
+{% for type, messages in app.flashes %}
+    {% for message in messages %}
+        <p class="flash flash--{{ type }}" role="status">{{ message }}</p>
+    {% endfor %}
+{% endfor %}

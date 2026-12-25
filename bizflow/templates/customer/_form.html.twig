@@ -1,0 +1,12 @@
+{#
+    Что это: Фрагмент формы клиента (ЛР 4).
+    Что делает: Общая разметка формы для создания и редактирования клиента.
+#}
+{# Общая форма для создания и редактирования. novalidate отключает проверку браузера,
+   чтобы были видны ошибки серверной валидации Symfony Validator. #}
+{{ form_start(form, {attr: {class: 'form-grid', novalidate: 'novalidate'}}) }}
+    {{ form_widget(form) }} {# все поля + скрытое поле CSRF _token #}
+    <div class="actions">
+        <button type="submit">{{ button_label|default('Сохранить') }}</button>
+    </div>
+{{ form_end(form) }}

@@ -1,0 +1,39 @@
+{#
+    Что это: Страница профиля (ЛР 6).
+    Что делает: Данные пользователя, роли, последние заказы и данные сессии.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Профиль{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>{{ user.fullName }}</h1>
+        <div class="table-scroll">
+            <table>
+                <tbody>
+                    <tr><th scope="row">Email</th><td>{{ user.email }}</td></tr>
+                    <tr><th scope="row">Роли</th><td>{{ user.roles|join(', ') }}</td></tr>
+                    <tr><th scope="row">Зарегистрирован</th><td>{{ user.createdAt|date('d.m.Y') }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Сохранено в сессии</h2>
+        <p>Период панели управления: <strong>{{ sessionPeriod }}</strong></p>
+        <p>Фильтр заказов: <strong>{{ sessionStatus ? sessionStatus : 'все заказы' }}</strong></p>
+    </section>
+
+    {% if is_granted('ROLE_SALES') %}
+        <section class="card">
+            <h2>Мои последние заказы</h2>
+            {% for order in myOrders %}
+                <p><a href="{{ path('order_show', {id: order.id}) }}">Заказ {{ order.number ?? '№' ~ order.id }}</a> — {{ order.customer.name }}, {{ order.createdAt|date('d.m.Y') }}</p>
+            {% else %}
+                <p>Вы ещё не оформляли заказы.</p>
+            {% endfor %}
+        </section>
+    {% endif %}
+{% endblock %}

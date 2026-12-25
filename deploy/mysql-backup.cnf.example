@@ -1,0 +1,9 @@
+# Что это: Шаблон доступа к MySQL для резервного копирования (ЛР 11).
+# Что делает: Даёт mysqldump логин и пароль из файла, а не из командной строки.
+
+# Доступ для mysqldump при резервном копировании (ЛР 11).
+# На сервере: /var/www/parsimony/shared/mysql-backup.cnf, chmod 600. В Git не попадает (.gitignore: deploy/*.cnf).
+[client]
+user=parsimony_backup
+password=ЗАМЕНИТЬ
+host=127.0.0.1

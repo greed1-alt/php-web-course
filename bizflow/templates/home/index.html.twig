@@ -1,0 +1,22 @@
+{#
+    Что это: Главная страница.
+    Что делает: Описание Parsimony и ссылки на основные действия.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Главная{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Parsimony</h1>
+        <p><strong>Многофункциональный задачник</strong> для команд: проекты, задачи, сроки и исполнители.</p>
+        <p>Это приложение — контур продаж компании Parsimony: клиенты-организации, тарифы и услуги задачника,
+            заказы подписок и показатели продаж.</p>
+        <p><a href="{{ path('calculator') }}">Рассчитать стоимость подписки</a></p>
+        {% if is_granted('ROLE_SALES') %}
+            <p><a href="{{ path('customer_new') }}">Добавить клиента</a> · <a href="{{ path('order_new') }}">Оформить заказ</a></p>
+        {% else %}
+            <p><a href="{{ path('app_login') }}">Войдите</a>, чтобы работать с клиентами и заказами.</p>
+        {% endif %}
+    </section>
+{% endblock %}

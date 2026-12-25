@@ -1,4 +1,7 @@
+# Что это: .gitignore приложения без фреймворка.
+# Что делает: Не даёт сохранить в Git vendor/, кэш PHPUnit и .env с паролем.
+
 /vendor/
 .phpunit.cache/
-.env
 .phpunit.result.cache
+.env

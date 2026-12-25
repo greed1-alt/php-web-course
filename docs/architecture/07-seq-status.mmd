@@ -1,0 +1,32 @@
+%% Рисунок 2.5. Последовательность: смена статуса заказа через REST API
+sequenceDiagram
+  autonumber
+  actor M as Руководитель (браузер)
+  participant FW as Symfony: маршрут и firewall
+  participant C as OrderApiController
+  participant V as SalesOrderVoter
+  participant D as ApiRequestDecoder
+  participant S as OrderService
+  participant DB as Doctrine / MySQL
+  M->>FW: PATCH /api/orders/42/status {"status":"paid"}
+  FW->>FW: сессия → пользователь, access_control ^/api → ROLE_SALES
+  FW->>C: changeStatus(order 42)
+  C->>V: isGranted(CHANGE_STATUS, order)
+  alt нет права (например, продавец)
+    V-->>C: отказ
+    C-->>M: 403 application/problem+json
+  end
+  C->>D: разобрать JSON в ChangeOrderStatusRequest
+  alt неверный JSON или статус
+    D-->>M: 400 / 415 / 422 с ошибками по полям
+  end
+  C->>S: changeStatus(order, paid, user)
+  S->>S: confirmed.canTransitionTo(paid)?
+  alt переход запрещен
+    S-->>C: InvalidStatusTransitionException
+    C-->>M: 409 Conflict, данные не изменены
+  else разрешен
+    S->>DB: статус = paid, запись order_status_change, flush
+    DB-->>S: OK
+    C-->>M: 200 OK – заказ в JSON
+  end

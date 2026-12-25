@@ -1,0 +1,21 @@
+{#
+    Что это: Страница оформления заказа (ЛР 6).
+    Что делает: Форма выбора клиента и товаров.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Новый заказ{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Новый заказ</h1>
+        <p class="muted">Выберите клиента и до трёх товаров. Цена фиксируется в момент оформления.</p>
+        {{ form_start(form, {attr: {class: 'form-grid', novalidate: 'novalidate'}}) }}
+            {{ form_widget(form) }}
+            <div class="actions">
+                <button type="submit">Создать заказ</button>
+            </div>
+        {{ form_end(form) }}
+        <p><a href="{{ path('order_index') }}">К списку заказов</a></p>
+    </section>
+{% endblock %}

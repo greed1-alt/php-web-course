@@ -1,0 +1,32 @@
+{#
+    Что это: Страница входа (ЛР 6).
+    Что делает: Форма email и пароля с CSRF-токеном и сообщением об ошибке входа.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Вход{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Вход</h1>
+        {% if error %}
+            {# Сообщение не уточняет, что именно неверно: email или пароль #}
+            <p class="flash flash--error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
+        {% endif %}
+        <form method="post" action="{{ path('app_login') }}" class="form-grid" id="login-form">
+            <div class="field">
+                <label for="username">Email</label>
+                <input type="email" id="username" name="_username" value="{{ last_username }}" autocomplete="email" required autofocus>
+            </div>
+            <div class="field">
+                <label for="password">Пароль</label>
+                <input type="password" id="password" name="_password" autocomplete="current-password" required>
+            </div>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('login_form') }}">
+            <div class="actions">
+                <button type="submit">Войти</button>
+            </div>
+        </form>
+        <p>Нет учётной записи? <a href="{{ path('app_register') }}">Зарегистрироваться</a></p>
+    </section>
+{% endblock %}

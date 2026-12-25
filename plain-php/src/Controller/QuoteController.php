@@ -1,5 +1,11 @@
 <?php
 
+/*
+ * Что это: Контроллер расчёта стоимости подписки.
+ * Что делает: Разбирает параметры запроса /quote, вызывает QuoteCalculator и возвращает результат или ошибку
+ *   400.
+ */
+
 declare(strict_types=1);
 
 namespace App\Controller;
@@ -20,6 +26,9 @@ final class QuoteController
 
     public function __invoke(Request $request): Response
     {
+        // Введённые значения возвращаются в форму (экранируются внутри View::quoteForm)
+        $form = View::quoteForm($request->get('qty') ?? '', $request->get('price') ?? '', $request->get('discount') ?? '0');
+
         try {
             $quote = $this->calculator->calculate(
                 $this->intParam($request, 'qty'),
@@ -28,27 +37,27 @@ final class QuoteController
             );
         } catch (InvalidQuoteException $e) {
             return Response::html(
-                View::page('400 Bad Request', '<p>' . View::e($e->getMessage()) . '</p>'),
+                View::page('400 Bad Request', '<p class="message message--error">' . View::e($e->getMessage()) . '</p>' . $form),
                 400,
             );
         }
 
         $rows = [
-            'Количество' => $quote->quantity,
-            'Цена' => $quote->price->format(),
+            'Мест (лицензий)' => $quote->quantity,
+            'Цена за место, руб.' => $quote->price->format(),
             'Скидка, %' => $quote->discountPercent,
             'Сумма без скидки' => $quote->subtotal->format(),
             'Скидка' => $quote->discountAmount->format(),
             'Итого' => $quote->total->format(),
             'Рассчитано' => $quote->calculatedAt->format('Y-m-d H:i:s'),
         ];
-        $html = '<table border="1" cellpadding="4">';
+        $html = '<div class="table-scroll"><table><caption>Результат QuoteCalculator</caption><tbody>';
         foreach ($rows as $label => $value) {
-            $html .= '<tr><th>' . View::e($label) . '</th><td>' . View::e($value) . '</td></tr>';
+            $html .= '<tr><th scope="row">' . View::e($label) . '</th><td>' . View::e($value) . '</td></tr>';
         }
-        $html .= '</table>';
+        $html .= '</tbody></table></div>';
 
-        return Response::html(View::page('Расчёт стоимости', $html));
+        return Response::html(View::page('Расчёт стоимости подписки', $form . $html));
     }
 
     private function intParam(Request $request, string $name, ?string $default = null): int

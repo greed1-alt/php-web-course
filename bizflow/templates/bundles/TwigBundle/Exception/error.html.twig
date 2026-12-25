@@ -1,0 +1,33 @@
+{#
+    Что это: Страница ошибки для production (ЛР 11).
+    Что делает: Показывает «Страница не найдена» или «Что-то пошло не так» без stack trace и подробностей.
+#}
+{#
+    Страница ошибки в production (APP_DEBUG=0), ЛР 11. Без stack trace, путей и текста исключения.
+    Самостоятельный шаблон, а не base.html.twig: ошибка могла случиться до входа пользователя или в самом макете.
+#}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ошибка {{ status_code }} · Parsimony</title>
+    <link rel="stylesheet" href="/css/frontend-basics.css">
+    <link rel="icon" href="/img/parsimony-mark.svg" type="image/svg+xml">
+</head>
+<body>
+    <main class="container">
+        <section class="card">
+            <a class="brand" href="/"><img src="/img/parsimony-mark.svg" alt="" width="32" height="32"><span>Parsimony</span></a>
+            <h1>
+                {% if status_code == 404 %}Страница не найдена
+                {% elseif status_code == 403 %}Доступ запрещён
+                {% else %}Что-то пошло не так{% endif %}
+            </h1>
+            <p>Код ошибки: {{ status_code }}.
+                {% if status_code >= 500 %}Мы уже записали ошибку в журнал. Попробуйте повторить чуть позже.{% endif %}</p>
+            <p><a href="/">На главную</a></p>
+        </section>
+    </main>
+</body>
+</html>

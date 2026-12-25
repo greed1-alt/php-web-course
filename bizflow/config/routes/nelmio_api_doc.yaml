@@ -1,0 +1,13 @@
+# Что это: Маршруты документации API (ЛР 8).
+# Что делает: Подключает Swagger UI на /api/doc и описание OpenAPI на /api/doc.json.
+
+# Документация API (ЛР 8)
+app.swagger:
+    path: /api/doc.json
+    methods: GET
+    defaults: { _controller: nelmio_api_doc.controller.swagger }
+
+app.swagger_ui:
+    path: /api/doc
+    methods: GET
+    defaults: { _controller: nelmio_api_doc.controller.swagger_ui }

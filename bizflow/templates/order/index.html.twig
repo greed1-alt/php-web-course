@@ -1,0 +1,43 @@
+{#
+    Что это: Страница списка заказов.
+    Что делает: Таблица заказов с фильтром по статусу.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Заказы{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Заказы</h1>
+        <p><a href="{{ path('order_new') }}">+ Новый заказ</a></p>
+        <p class="muted">Выбранный фильтр запоминается в сессии.</p>
+        <p>Фильтр:
+            <a href="{{ path('order_index', {status: 'all'}) }}"{% if status is null %} aria-current="page"{% endif %}>все</a>
+            {% for s in statuses %}
+                · <a href="{{ path('order_index', {status: s.value}) }}"{% if s == status %} aria-current="page"{% endif %}>{{ s.label|lower }}</a>
+            {% endfor %}
+        </p>
+        <div class="table-scroll">
+            <table id="orders">
+                <caption>Найдено заказов: {{ total }}</caption>
+                <thead>
+                    <tr><th scope="col">№</th><th scope="col">Клиент</th><th scope="col">Статус</th><th scope="col">Сумма, ₽</th><th scope="col">Дата</th></tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                        <tr>
+                            <td><a href="{{ path('order_show', {id: order.id}) }}">{{ order.number ?? order.id }}</a></td>
+                            <td><a href="{{ path('customer_show', {id: order.customer.id}) }}">{{ order.customer.name }}</a></td>
+                            <td>{% include '_partials/_status.html.twig' with {status: order.status} %}</td>
+                            <td>{{ (order.totalCents / 100)|number_format(2, ',', ' ') }}</td>
+                            <td>{{ order.createdAt|date('d.m.Y') }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5">Заказов нет.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include '_partials/_pagination.html.twig' with {route: 'order_index', params: pageParams} %}
+    </section>
+{% endblock %}

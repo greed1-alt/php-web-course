@@ -1,0 +1,154 @@
+{#
+    Что это: Карточка заказа.
+    Что делает: Позиции и суммы, экономика заказа для руководителя, история статусов и формы действий.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Заказ {{ order.number ?? '№' ~ order.id }}{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Заказ {{ order.number ?? '№' ~ order.id }}</h1>
+        <p>Клиент: <a href="{{ path('customer_show', {id: order.customer.id}) }}">{{ order.customer.name }}</a></p>
+        <p>Статус: {% include '_partials/_status.html.twig' with {status: order.status} %}</p>
+        <p class="muted">
+            Создан {{ order.createdAt|date('d.m.Y H:i') }}{% if order.createdBy %} ({{ order.createdBy.fullName }}){% endif %},
+            изменён {{ order.updatedAt|date('d.m.Y H:i') }}
+        </p>
+
+        <div class="table-scroll">
+            <table id="order-items">
+                <thead>
+                    <tr><th scope="col">Артикул</th><th scope="col">Товар</th><th scope="col">Кол-во</th><th scope="col">Цена в заказе, ₽</th><th scope="col">Сумма, ₽</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in order.items %}
+                        <tr>
+                            <td>{{ item.product.sku }}</td>
+                            <td>{{ item.product.name }}</td>
+                            <td>{{ item.quantity }}</td>
+                            <td>{{ (item.unitPriceCents / 100)|number_format(2, ',', ' ') }}</td>
+                            <td>{{ (item.lineTotalCents / 100)|number_format(2, ',', ' ') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr><th scope="row" colspan="4">Сумма позиций</th><td>{{ (order.subtotalCents / 100)|number_format(2, ',', ' ') }}</td></tr>
+                    <tr><th scope="row" colspan="4">Скидка {{ order.discountPercent }} %{% if order.manualDiscountPercent > 0 %} (в т. ч. ручная {{ order.manualDiscountPercent }} %){% endif %}</th><td>−{{ (order.getDiscountCents() / 100)|number_format(2, ',', ' ') }}</td></tr>
+                    <tr><th scope="row" colspan="4">Итого</th><td>{{ (order.totalCents / 100)|number_format(2, ',', ' ') }}</td></tr>
+                </tfoot>
+            </table>
+            {% if order.seatsTotal > 0 %}
+                <p id="order-seats">Мест в задачнике по заказу: <strong>{{ order.seatsTotal }}</strong></p>
+            {% endif %}
+        </div>
+    </section>
+
+    {# Каждая форма показывается, только если SalesOrderVoter разрешает действие. Сервер проверяет права повторно. #}
+    {% if economics %}
+        {# ЛР 12: экономика заказа — только для руководителя (себестоимость — внутренние данные) #}
+        <section class="card" id="order-economics">
+            <h2>Экономика заказа</h2>
+            <div class="stats">
+                <div class="stat">Сумма позиций <strong>{{ (economics.subtotalCents / 100)|number_format(2, ',', ' ') }} ₽</strong></div>
+                <div class="stat">Скидка <strong>{{ (economics.discountCents / 100)|number_format(2, ',', ' ') }} ₽</strong></div>
+                <div class="stat">Выручка <strong>{{ (economics.revenueCents / 100)|number_format(2, ',', ' ') }} ₽</strong></div>
+                <div class="stat">Себестоимость <strong>{{ (economics.costCents / 100)|number_format(2, ',', ' ') }} ₽</strong></div>
+                <div class="stat">Валовая прибыль <strong>{{ (economics.grossProfitCents / 100)|number_format(2, ',', ' ') }} ₽</strong></div>
+                <div class="stat">Валовая маржа <strong>{{ economics.grossMarginPercent is null ? '—' : economics.grossMarginPercent|number_format(2, ',', ' ') ~ ' %' }}</strong></div>
+            </div>
+            <p class="muted">Цены и себестоимость — на момент заказа. Валовая прибыль = выручка − себестоимость; маржа = прибыль / выручка × 100 %.</p>
+        </section>
+    {% endif %}
+
+    <section class="card" id="order-history">
+        <h2>История заказа</h2>
+        <ul>
+            <li>{{ order.createdAt|date('d.m.Y H:i') }} — создан{% if order.createdBy %} ({{ order.createdBy.fullName }}){% endif %}</li>
+            {% for change in order.statusChanges %}
+                <li>{{ change.changedAt|date('d.m.Y H:i') }} — {{ change.fromStatus.label }} → <strong>{{ change.toStatus.label }}</strong>{% if change.changedBy %} ({{ change.changedBy.fullName }}){% endif %}</li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    {% if is_granted('CONFIRM', order) or products is not empty or (is_granted('EDIT', order) and not order.status.isFinal) %}
+        <section class="card">
+            <h2>Оформление</h2>
+
+            {% if products is not empty %}
+                <form action="{{ path('order_add_item', {id: order.id}) }}" method="post" class="filters" id="add-item-form">
+                    <div class="field">
+                        <label for="add-product">Добавить позицию</label>
+                        <select id="add-product" name="product" required>
+                            {% for p in products %}
+                                <option value="{{ p.id }}">{{ p.sku }} — {{ p.name }} ({{ (p.priceCents / 100)|number_format(2, ',', ' ') }} ₽)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="add-quantity">Кол-во</label>
+                        <input id="add-quantity" name="quantity" type="number" min="1" max="1000" value="1" required>
+                    </div>
+                    <input type="hidden" name="_token" value="{{ csrf_token('order-add-item-' ~ order.id) }}">
+                    <div><button type="submit">Добавить</button></div>
+                </form>
+            {% endif %}
+
+            {% if is_granted('EDIT', order) and not order.status.isFinal %}
+                <form action="{{ path('order_recalculate', {id: order.id}) }}" method="post" id="recalculate-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('order-recalculate-' ~ order.id) }}">
+                    <button type="submit">Пересчитать скидку</button>
+                </form>
+            {% endif %}
+
+            {% if is_granted('CONFIRM', order) %}
+                <form action="{{ path('order_confirm', {id: order.id}) }}" method="post" id="confirm-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('order-confirm-' ~ order.id) }}">
+                    <button type="submit">Подтвердить заказ</button>
+                </form>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if is_granted('CHANGE_STATUS', order) or is_granted('EDIT', order) and is_granted('ROLE_MANAGER') or is_granted('DELETE', order) %}
+        <section class="card">
+            <h2>Действия</h2>
+
+            {% if is_granted('CHANGE_STATUS', order) %}
+                <form action="{{ path('order_status', {id: order.id}) }}" method="post" class="filters" id="status-form">
+                    <div class="field">
+                        <label for="status">Перевести в статус</label>
+                        {# Только разрешённые переходы; сервер всё равно проверяет их в OrderService #}
+                        <select id="status" name="status">
+                            {% for s in order.status.allowedTransitions %}
+                                <option value="{{ s.value }}">{{ s.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <input type="hidden" name="_token" value="{{ csrf_token('order-status-' ~ order.id) }}">
+                    <div><button type="submit">Изменить статус</button></div>
+                </form>
+            {% endif %}
+
+            {% if is_granted('ROLE_MANAGER') and is_granted('EDIT', order) %}
+                <form action="{{ path('order_discount', {id: order.id}) }}" method="post" class="filters" id="discount-form">
+                    <div class="field">
+                        <label for="discount">Ручная скидка, % (итог не больше {{ maxDiscount }} %)</label>
+                        <input id="discount" name="discount" type="number" min="0" max="{{ maxDiscount }}" step="1" value="{{ order.manualDiscountPercent }}" required>
+                    </div>
+                    <input type="hidden" name="_token" value="{{ csrf_token('order-discount-' ~ order.id) }}">
+                    <div><button type="submit">Сохранить скидку</button></div>
+                </form>
+            {% endif %}
+
+            {% if is_granted('DELETE', order) %}
+                <form action="{{ path('order_delete', {id: order.id}) }}" method="post" id="delete-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete-order-' ~ order.id) }}">
+                    <button type="submit" class="danger">Удалить заказ</button>
+                </form>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    <p><a href="{{ path('order_index') }}">К списку заказов</a></p>
+{% endblock %}

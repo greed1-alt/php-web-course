@@ -1,0 +1,68 @@
+{#
+    Что это: Страница калькулятора подписки.
+    Что делает: Форма мест, срока и тарифа, таблица расчёта и подсказка о выгодном тарифе.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Калькулятор подписки{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Калькулятор подписки Parsimony</h1>
+        <p>Сколько стоит задачник Parsimony для команды: выберите число мест и срок. Цена места в год зависит от тарифа,
+            при оплате сразу за {{ discountMonths }} месяцев и больше — скидка {{ discountPercent }} %.</p>
+
+        <form id="calculator-form" class="form-grid" action="{{ path('calculator') }}" method="get">
+            <div class="field">
+                <label for="seats">Количество мест</label>
+                <input id="seats" name="seats" type="number" min="1" max="1000" step="1" value="{{ input.seats }}" required>
+            </div>
+            <div class="field">
+                <label for="months">Срок, месяцев</label>
+                <input id="months" name="months" type="number" min="1" max="36" step="1" value="{{ input.months }}" required>
+            </div>
+            <div class="field">
+                <label for="plan">Тариф</label>
+                <select id="plan" name="plan">
+                    <option value="auto"{% if input.plan == 'auto' %} selected{% endif %}>Подобрать по числу мест</option>
+                    {% for code, plan in plans %}
+                        <option value="{{ code }}"{% if input.plan == code %} selected{% endif %}>
+                            {{ plan.title }}: {{ plan.range }} мест, {{ (plan.yearCents / 100)|number_format(0, ',', ' ') }} ₽ за место в год
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="actions">
+                <button type="submit">Рассчитать</button>
+            </div>
+        </form>
+
+        {% if error %}
+            <p class="flash flash--error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        {% if quote %}
+            <h2>Результат</h2>
+            <table id="quote-result">
+                <tbody>
+                    <tr><th scope="row">Тариф</th><td>{{ quote.planTitle }}</td></tr>
+                    <tr><th scope="row">Мест</th><td>{{ quote.seats }}</td></tr>
+                    <tr><th scope="row">Срок</th><td>{{ quote.months }} мес.</td></tr>
+                    <tr><th scope="row">Место в месяц</th><td>{{ (quote.seatPerMonthCents / 100)|number_format(2, ',', ' ') }} ₽</td></tr>
+                    <tr><th scope="row">Без скидки</th><td>{{ (quote.subtotalCents / 100)|number_format(2, ',', ' ') }} ₽</td></tr>
+                    <tr><th scope="row">Скидка</th><td>{{ (quote.discountCents / 100)|number_format(2, ',', ' ') }} ₽</td></tr>
+                    <tr><th scope="row">Итого</th><td><strong>{{ (quote.totalCents / 100)|number_format(2, ',', ' ') }} ₽</strong></td></tr>
+                </tbody>
+            </table>
+
+            {% if quote.suggestion %}
+                {% set s = quote.suggestion %}
+                <p class="flash flash--success suggestion">
+                    Выгоднее тариф {{ s.planTitle }} на {{ s.seats }} мест:
+                    {{ (s.totalCents / 100)|number_format(2, ',', ' ') }} ₽ за тот же срок,
+                    экономия {{ (s.savingCents / 100)|number_format(2, ',', ' ') }} ₽.
+                </p>
+            {% endif %}
+        {% endif %}
+    </section>
+{% endblock %}

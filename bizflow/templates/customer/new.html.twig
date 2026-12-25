@@ -1,0 +1,15 @@
+{#
+    Что это: Страница создания клиента (ЛР 4).
+    Что делает: Форма нового клиента.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Новый клиент{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Новый клиент</h1>
+        {% include 'customer/_form.html.twig' with {button_label: 'Сохранить'} %}
+        <p><a href="{{ path('customer_index') }}">К списку</a></p>
+    </section>
+{% endblock %}

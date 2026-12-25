@@ -1,0 +1,19 @@
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "Parsimony Team — 1 место на год",
+      "priceCents": 450000
+    },
+    {
+      "id": 2,
+      "name": "Parsimony Business — 10 мест на год",
+      "priceCents": 1000000
+    },
+    {
+      "id": 3,
+      "name": "Модуль «Диаграмма Ганта»",
+      "priceCents": 700000
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+%% Рисунок 3.1. Последовательность: оформление заказа (транзакционная граница)
+sequenceDiagram
+  autonumber
+  actor P as Продавец
+  participant C as OrderController (/orders/new)
+  participant F as Форма NewOrderType + Validator
+  participant S as OrderService::create
+  participant N as OrderNumberGenerator
+  participant PR as PricingService
+  participant DB as Doctrine / MySQL
+  P->>C: POST форма (клиент, строки: товар × количество) + CSRF
+  C->>F: handleRequest, проверка
+  alt ошибки (нет строк, повтор товара, неактивный товар)
+    F-->>P: форма с сообщениями у полей
+  end
+  C->>S: create(data, автор)
+  S->>DB: BEGIN (wrapInTransaction)
+  S->>S: new SalesOrder(клиент, new), addItem() – цена и себестоимость в позицию
+  S->>N: номер PRS-2026-XXXXXX
+  S->>PR: apply(order): правила + ручная скидка, min(сумма, 30 %)
+  S->>DB: persist, flush, COMMIT
+  alt ошибка БД
+    DB-->>S: исключение → ROLLBACK, заказ не сохраняется
+  end
+  C-->>P: 302 → карточка заказа, flash «Заказ PRS-... создан.»

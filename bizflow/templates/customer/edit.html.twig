@@ -1,0 +1,15 @@
+{#
+    Что это: Страница редактирования клиента (ЛР 4).
+    Что делает: Форма изменения клиента.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Редактирование: {{ customer.name }}{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Редактирование клиента №{{ customer.id }}</h1>
+        {% include 'customer/_form.html.twig' with {button_label: 'Сохранить'} %}
+        <p><a href="{{ path('customer_show', {id: customer.id}) }}">Отмена</a></p>
+    </section>
+{% endblock %}

@@ -1,0 +1,39 @@
+{#
+    Что это: Страница списка пользователей (ЛР 6).
+    Что делает: Таблица пользователей с ролями и кнопками изменения и удаления.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Пользователи{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Пользователи</h1>
+        <div class="table-scroll">
+            <table id="users">
+                <thead>
+                    <tr><th scope="col">Email</th><th scope="col">Имя</th><th scope="col">Роли</th><th scope="col">Статус</th><th scope="col">Действия</th></tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                        <tr>
+                            <td>{{ user.email }}</td>
+                            <td>{{ user.fullName }}</td>
+                            <td>{{ user.roles|join(', ') }}</td>
+                            <td>{{ user.active ? 'активен' : 'заблокирован' }}</td>
+                            <td>
+                                <a href="{{ path('admin_user_edit', {id: user.id}) }}">Изменить</a>
+                                {% if user != app.user %}
+                                    <form action="{{ path('admin_user_delete', {id: user.id}) }}" method="post" class="inline-form delete-user-form">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete-user-' ~ user.id) }}">
+                                        <button type="submit" class="button-link danger">Удалить</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

@@ -1,0 +1,114 @@
+{#
+    Что это: Страница панели управления.
+    Что делает: Период 7/30/90 дней или свой, показатели (прибыль и маржа — для руководителя), заказы по
+      статусам, топ-5 клиентов и товаров.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Панель управления{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Панель управления</h1>
+        <p class="period">Период:
+            {% for key, label in periods|filter((label, key) => key != 'custom') %}
+                {% if not loop.first %}·{% endif %}
+                <a href="{{ path('dashboard', {period: key}) }}"{% if key == period %} aria-current="page"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </p>
+        <form class="filters" id="period-form" action="{{ path('dashboard') }}" method="get">
+            <input type="hidden" name="period" value="custom">
+            <div class="field">
+                <label for="from">С</label>
+                <input id="from" name="from" type="date" value="{{ period == 'custom' ? from : '' }}" required>
+            </div>
+            <div class="field">
+                <label for="to">По</label>
+                <input id="to" name="to" type="date" value="{{ period == 'custom' ? to : '' }}" required>
+            </div>
+            <div><button type="submit">Показать</button></div>
+        </form>
+        {% if period == 'custom' %}<p class="muted" id="custom-period">Свой период: {{ from|date('d.m.Y') }} — {{ to|date('d.m.Y') }} включительно.</p>{% endif %}
+
+        <div class="stats" id="dashboard-stats">
+            <div class="stat">Выручка <strong>{{ (summary.revenueCents / 100)|number_format(2, ',', ' ') }} ₽</strong></div>
+            {# Себестоимость и прибыль — управленческая аналитика, только для руководителя (ЛР 12) #}
+            {% if is_granted('ROLE_MANAGER') %}
+                <div class="stat">Валовая прибыль <strong>{{ (summary.grossProfitCents / 100)|number_format(2, ',', ' ') }} ₽</strong></div>
+                <div class="stat">Валовая маржа <strong>{{ summary.grossMarginPercent is null ? '—' : summary.grossMarginPercent|number_format(2, ',', ' ') ~ ' %' }}</strong></div>
+            {% endif %}
+            <div class="stat">Заказов <strong>{{ summary.orders }}</strong></div>
+            <div class="stat">Средний заказ <strong>{{ (summary.averageOrderCents / 100)|number_format(2, ',', ' ') }} ₽</strong></div>
+            <div class="stat">Клиентов (всего) <strong>{{ summary.customers }}</strong></div>
+            <div class="stat">Новых клиентов <strong>{{ summary.newCustomers }}</strong></div>
+        </div>
+        <p class="muted">Выручка, прибыль и средний заказ — по оплаченным заказам (оплачен, доступ выдан, выполнен) с учётом скидок;
+            себестоимость — на момент заказа. Маржа = прибыль / выручка × 100 %; при нулевой выручке — «—».
+            Период запоминается в сессии.</p>
+        {% if is_granted('ROLE_MANAGER') %}
+            <p><a href="{{ path('management_discount_simulator') }}">Симулятор скидки →</a></p>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <h2>Заказы по статусам</h2>
+        <div class="table-scroll">
+            <table id="orders-by-status">
+                <thead><tr><th scope="col">Статус</th><th scope="col">Заказов</th></tr></thead>
+                <tbody>
+                    {% for row in summary.ordersByStatus %}
+                        <tr>
+                            <td>{% include '_partials/_status.html.twig' with {status: row.status} %}</td>
+                            <td><a href="{{ path('order_index', {status: row.status.value}) }}">{{ row.count }}</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Крупнейшие клиенты</h2>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr><th scope="col">Клиент</th><th scope="col">Заказов</th><th scope="col">Выручка, ₽</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in summary.topCustomers %}
+                        <tr>
+                            <td><a href="{{ path('customer_show', {id: row.id}) }}">{{ row.name }}</a></td>
+                            <td>{{ row.ordersCount }}</td>
+                            <td>{{ (row.revenueCents / 100)|number_format(2, ',', ' ') }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3">Данных нет.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Самые продаваемые товары</h2>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr><th scope="col">Артикул</th><th scope="col">Товар</th><th scope="col">Продано, шт.</th><th scope="col">Выручка, ₽</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in summary.topProducts %}
+                        <tr>
+                            <td>{{ row.sku }}</td>
+                            <td>{{ row.name }}</td>
+                            <td>{{ row.soldQuantity }}</td>
+                            <td>{{ (row.revenueCents / 100)|number_format(2, ',', ' ') }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4">Данных нет.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

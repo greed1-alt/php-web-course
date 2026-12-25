@@ -1,0 +1,95 @@
+{#
+    Что это: Учебная AJAX-страница (ЛР 10).
+    Что делает: Форма поиска и форма создания клиента; кнопки включает JavaScript, токен CSRF — в атрибуте
+      формы.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Parsimony — AJAX{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="/js/frontend-basics.js" defer></script>
+{% endblock %}
+
+{% block body %}
+<div class="container" data-turbo="false">
+    <section class="card">
+        <h1>Клиенты Parsimony: запрос к API</h1>
+
+        <form
+            id="search-form"
+            class="form-grid"
+            action="/api/customers"
+            method="get"
+        >
+            <div class="field">
+                <label for="search">Поиск по имени, email или компании</label>
+                <input id="search" name="search" type="search">
+            </div>
+
+            <div class="actions">
+                <button type="submit" disabled>Загрузить клиентов</button>
+            </div>
+        </form>
+
+        <p id="list-message" class="message" role="status"></p>
+        <ul id="customer-list"></ul>
+    </section>
+
+    <section class="card">
+        <h2>Новый клиент-организация</h2>
+
+        <form
+            id="create-form"
+            class="form-grid"
+            action="/api/customers"
+            method="post"
+            data-csrf-token="{{ csrf_token('ajax_customer_create') }}"
+        >
+            <div class="field">
+                <label for="customer-name">Контактное лицо</label>
+                <input
+                    id="customer-name"
+                    name="name"
+                    type="text"
+                    required
+                >
+            </div>
+
+            <div class="field">
+                <label for="customer-email">Email</label>
+                <input
+                    id="customer-email"
+                    name="email"
+                    type="email"
+                    required
+                >
+            </div>
+
+            <div class="field">
+                <label for="customer-company">Компания (необязательно)</label>
+                <input
+                    id="customer-company"
+                    name="company"
+                    type="text"
+                >
+            </div>
+
+            <div class="actions">
+                <button type="submit" disabled>Создать клиента</button>
+            </div>
+        </form>
+
+        <p id="create-message" class="message" role="status"></p>
+    </section>
+
+    <noscript>
+        <p>
+            Для этого упражнения включите JavaScript.
+            Обычный интерфейс доступен на странице
+            <a href="/customers">клиентов</a>.
+        </p>
+    </noscript>
+</div>
+{% endblock %}

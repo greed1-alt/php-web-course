@@ -1,0 +1,19 @@
+# Что это: Настройка хранилища файлов Flysystem (ЛР 9).
+# Что делает: Хранилище media.storage: папка var/storage/media, а в тестах — память.
+
+# Хранилище изображений товаров (ЛР 9).
+# Каталог вне public/: файлы нельзя открыть напрямую по URL и нельзя выполнить как PHP —
+# они отдаются только через MediaController после проверки прав.
+flysystem:
+    storages:
+        media.storage:
+            adapter: 'local'
+            options:
+                directory: '%kernel.project_dir%/var/storage/media'
+
+# В тестах файлы пишутся в память: на диске ничего не остаётся (пакет league/flysystem-memory)
+when@test:
+    flysystem:
+        storages:
+            media.storage:
+                adapter: 'memory'

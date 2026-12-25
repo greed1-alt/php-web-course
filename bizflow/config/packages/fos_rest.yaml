@@ -1,0 +1,20 @@
+# Что это: Настройка FOSRestBundle (ЛР 8).
+# Что делает: Делает JSON форматом ответов для /api и включает сериализацию через View.
+
+# FOSRestBundle (ЛР 8): используется View layer + format handling + сериализация ответа.
+fos_rest:
+    # Формат ответа для /api — всегда JSON (даже если клиент прислал Accept: text/html)
+    format_listener:
+        enabled: true
+        rules:
+            - { path: '^/api(?!/doc)', priorities: ['json'], fallback_format: json, prefer_extension: false }
+            - { path: '^/', stop: true }   # сайт и Swagger UI — без FOSRest
+    view:
+        view_response_listener: false     # контроллеры сами вызывают handleView()
+        formats:
+            json: true
+    serializer:
+        serialize_null: true              # null-поля тоже попадают в JSON
+    body_listener: false                  # тело запроса разбирает App\Api\ApiRequestDecoder
+    exception:
+        enabled: false                    # ошибки оформляет App\Api\ApiExceptionSubscriber

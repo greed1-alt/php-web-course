@@ -1,0 +1,32 @@
+%% Рисунок 1.1. Контекст подсистемы продаж в составе КИС Parsimony
+flowchart LR
+  sales(["Продавец<br/>(ROLE_SALES)"])
+  mgr(["Руководитель отдела продаж<br/>(ROLE_MANAGER)"])
+  adm(["Администратор<br/>(ROLE_ADMIN)"])
+  usr(["Сотрудник без доступа к продажам<br/>(ROLE_USER)"])
+  client(["Клиент-организация"])
+
+  subgraph KIS["КИС Parsimony (лабораторные работы по КИС, модули S1–S8)"]
+    direction TB
+    SYS["<b>Подсистема продаж корпоративных подписок</b><br/>клиенты · каталог · заказы · скидки<br/>статусы и история · показатели · REST API"]
+    S5["S5 Подписки и биллинг<br/>(активация подписки, платежи)"]
+    S1["S1 Управление пользователями<br/>и организациями"]
+  end
+  api["Внешний клиент API<br/>(Swagger UI, скрипт)"]
+
+  client -. "заявка, реквизиты,<br/>подтверждение (вне системы)" .-> sales
+  sales -- "клиенты, заказы,<br/>подтверждение" --> SYS
+  mgr -- "статусы, ручная скидка, каталог,<br/>показатели, симулятор" --> SYS
+  adm -- "пользователи и роли" --> SYS
+  usr -- "профиль" --> SYS
+  api -- "HTTPS + JSON,<br/>OpenAPI 3" --> SYS
+  SYS -. "заказ в статусе «Оплачен» →<br/>активация подписки (проектируется)" .-> S5
+  SYS -. "организация-клиент<br/>(проектируется)" .-> S1
+  linkStyle 0 stroke:#1f6fb5,stroke-width:2px,stroke-dasharray:6 4
+  linkStyle 1,2,3,4 stroke:#333,stroke-width:2px
+  linkStyle 5 stroke:#2ca02c,stroke-width:2px
+  linkStyle 6,7 stroke:#e67e22,stroke-width:2px,stroke-dasharray:6 4
+  classDef sys fill:#e8f4ea,stroke:#2e7d32,stroke-width:2px,color:#000
+  classDef plan fill:#fff4e5,stroke:#e67e22,stroke-dasharray:5 3,color:#000
+  class SYS sys
+  class S5,S1 plan

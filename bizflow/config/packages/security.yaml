@@ -1,0 +1,63 @@
+# Что это: Настройка безопасности Symfony.
+# Что делает: Пользователи из БД, хеширование паролей, вход по форме, выход, иерархия ролей и правила доступа
+#   к разделам сайта.
+
+security:
+    # Пароли хешируются лучшим доступным алгоритмом (bcrypt или argon2id)
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    # Пользователи загружаются из БД по email
+    providers:
+        app_user_provider:
+            entity:
+                class: App\Entity\User
+                property: email
+
+    role_hierarchy:
+        ROLE_SALES: ROLE_USER
+        ROLE_MANAGER: ROLE_SALES
+        ROLE_ADMIN: ROLE_MANAGER
+
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+        main:
+            lazy: true
+            provider: app_user_provider
+            user_checker: App\Security\UserChecker
+            # Гость: на сайте — редирект на /login, в /api — JSON 401 (ЛР 8)
+            entry_point: App\Security\ApiAwareEntryPoint
+            form_login:
+                login_path: app_login
+                check_path: app_login
+                default_target_path: app_profile
+                enable_csrf: true
+                csrf_token_id: login_form
+            logout:
+                path: app_logout
+                target: home
+                enable_csrf: true
+                csrf_token_id: logout_form
+
+    # Первое подходящее правило решает. Контроллеры дополнительно проверяют права (#[IsGranted], voter).
+    access_control:
+        - { path: ^/(login|register)$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/doc, roles: PUBLIC_ACCESS }
+        - { path: ^/api, roles: ROLE_SALES }
+        - { path: ^/admin, roles: ROLE_ADMIN }
+        - { path: ^/management, roles: ROLE_MANAGER }
+        - { path: ^/profile, roles: ROLE_USER }
+        - { path: ^/products/(new|\d+/edit)$, roles: ROLE_MANAGER }
+        - { path: ^/(dashboard|customers|orders|products|media), roles: ROLE_SALES }
+
+when@test:
+    security:
+        password_hashers:
+            # В тестах хеширование быстрое, иначе тесты идут минутами
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10

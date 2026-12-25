@@ -1,0 +1,21 @@
+{#
+    Что это: Страница формы товара (ЛР 6).
+    Что делает: Создание и редактирование товара руководителем.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>{{ title }}</h1>
+        <p class="muted">Изменение цены не затрагивает уже оформленные заказы: в них хранится цена на момент заказа.</p>
+        {{ form_start(form, {attr: {class: 'form-grid', novalidate: 'novalidate'}}) }}
+            {{ form_widget(form) }}
+            <div class="actions">
+                <button type="submit">Сохранить</button>
+            </div>
+        {{ form_end(form) }}
+        <p><a href="{{ path('product_index') }}">К списку товаров</a></p>
+    </section>
+{% endblock %}

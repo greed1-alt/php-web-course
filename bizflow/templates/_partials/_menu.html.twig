@@ -1,0 +1,46 @@
+{#
+    Что это: Фрагмент главного меню.
+    Что делает: Показывает пункты меню, подсвечивает текущий раздел и скрывает разделы без прав.
+#}
+{# Пункты меню показываются только тем, у кого есть права; сами страницы защищены отдельно (access_control). #}
+{% set current = app.request.attributes.get('_route')|default('') %}
+{% set items = [
+    {route: 'home', label: 'Главная', prefix: 'home'},
+    {route: 'calculator', label: 'Калькулятор', prefix: 'calculator'},
+] %}
+{% if is_granted('ROLE_SALES') %}
+    {% set items = items|merge([
+        {route: 'customer_index', label: 'Клиенты', prefix: 'customer_'},
+        {route: 'order_index', label: 'Заказы', prefix: 'order_'},
+        {route: 'product_index', label: 'Товары', prefix: 'product_'},
+        {route: 'dashboard', label: 'Панель управления', prefix: 'dashboard'},
+    ]) %}
+{% endif %}
+{% if is_granted('ROLE_MANAGER') %}
+    {% set items = items|merge([{route: 'management_discount_simulator', label: 'Симулятор скидки', prefix: 'management_'}]) %}
+{% endif %}
+{% if is_granted('ROLE_ADMIN') %}
+    {% set items = items|merge([{route: 'admin_user_index', label: 'Пользователи', prefix: 'admin_user'}]) %}
+{% endif %}
+<nav aria-label="Главное меню">
+    <ul class="menu">
+        {% for item in items %}
+            <li>
+                <a href="{{ path(item.route) }}"{% if current starts with item.prefix %} aria-current="page"{% endif %}>{{ item.label }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+</nav>
+<div class="user-bar">
+    {% if app.user %}
+        <a href="{{ path('app_profile') }}">{{ app.user.fullName }}</a>
+        {# Выход — POST с CSRF-токеном, чтобы чужая страница не могла разлогинить пользователя #}
+        <form action="{{ path('app_logout') }}" method="post" class="inline-form">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout_form') }}">
+            <button type="submit" class="button-link">Выйти</button>
+        </form>
+    {% else %}
+        <a href="{{ path('app_login') }}">Войти</a>
+        <a href="{{ path('app_register') }}">Регистрация</a>
+    {% endif %}
+</div>

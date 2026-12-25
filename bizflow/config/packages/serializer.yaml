@@ -1,0 +1,8 @@
+# Что это: Настройка сериализатора (ЛР 8).
+# Что делает: Выводит кириллицу в JSON как есть, без \uXXXX.
+
+# Кириллица в JSON без \uXXXX (ЛР 8)
+framework:
+    serializer:
+        default_context:
+            json_encode_options: !php/const JSON_UNESCAPED_UNICODE

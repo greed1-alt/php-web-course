@@ -1,0 +1,16 @@
+{#
+    Что это: Фрагмент постраничной навигации (ЛР 5).
+    Что делает: Ссылки на страницы списка с сохранением фильтра.
+#}
+{# Ожидает: route, params, page, pages #}
+{% if pages > 1 %}
+    <nav class="pagination" aria-label="Страницы списка">
+        {% if page > 1 %}
+            <a href="{{ path(route, params|merge({page: page - 1})) }}" rel="prev">← Назад</a>
+        {% endif %}
+        <span>Страница {{ page }} из {{ pages }}</span>
+        {% if page < pages %}
+            <a href="{{ path(route, params|merge({page: page + 1})) }}" rel="next">Вперёд →</a>
+        {% endif %}
+    </nav>
+{% endif %}

@@ -1,0 +1,20 @@
+{#
+    Что это: Страница изменения пользователя (ЛР 6).
+    Что делает: Форма ролей и блокировки пользователя.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Пользователь {{ user.email }}{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Пользователь {{ user.email }}</h1>
+        {{ form_start(form, {attr: {class: 'form-grid', novalidate: 'novalidate'}}) }}
+            {{ form_widget(form) }}
+            <div class="actions">
+                <button type="submit">Сохранить</button>
+            </div>
+        {{ form_end(form) }}
+        <p><a href="{{ path('admin_user_index') }}">К списку</a></p>
+    </section>
+{% endblock %}

@@ -1,0 +1,32 @@
+# Что это: Корневой .gitignore репозитория (ЛР 11).
+# Что делает: Запрещает Git сохранять секреты (.env.local, пароли), зависимости vendor/, кэш, логи и дампы БД.
+
+# Корневой .gitignore репозитория php-web-course (ЛР 11).
+# Дублирует bizflow/.gitignore из рецепта Symfony — на случай, если тот файл потеряется.
+
+# Секреты: пароли БД, APP_SECRET. В Git — только .env и *.example без настоящих значений
+.env.local
+.env.*.local
+**/.env.local
+**/.env.*.local
+**/.env.local.php
+plain-php/.env
+**/config/secrets/prod/prod.decrypt.private.php
+deploy/*.cnf
+
+# Зависимости и то, что создаётся при сборке
+**/vendor/
+bizflow/var/
+bizflow/public/bundles/
+.phpunit.cache/
+**/.phpunit.result.cache
+
+# Дампы БД и логи
+*.sql.gz
+*.log
+
+# Редакторы и ОС
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store

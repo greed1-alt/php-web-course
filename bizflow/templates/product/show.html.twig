@@ -1,0 +1,61 @@
+{#
+    Что это: Карточка товара (ЛР 9).
+    Что делает: Сведения о товаре, галерея изображений и форма загрузки для руководителя.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="/js/media.js" defer></script>
+{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>{{ product.name }}</h1>
+        <p>Артикул {{ product.sku }} · {{ (product.priceCents / 100)|number_format(2, ',', ' ') }} ₽ {{ product.billingPeriod.label }}
+            {% if product.seats %} · мест: {{ product.seats }}{% endif %}
+            {% if not product.active %} · <strong>снят с продажи</strong>{% endif %}</p>
+        <p><a href="{{ path('product_index') }}">К каталогу</a></p>
+    </section>
+
+    <section class="card">
+        <h2>Изображения ({{ media|length }})</h2>
+        <p id="media-message" role="status"></p>
+        <div class="gallery" id="gallery">
+            {% for m in media %}
+                <figure class="gallery__item" id="media-{{ m.id }}">
+                    <a href="{{ path('media_show', {id: m.id}) }}" target="_blank" rel="noopener">
+                        <img src="{{ path('media_show', {id: m.id, variant: 'thumb'}) }}" alt="{{ m.originalName }}" loading="lazy">
+                    </a>
+                    <figcaption>
+                        {{ m.originalName }}<br>
+                        <span class="muted">{{ m.width }}×{{ m.height }}, {{ (m.size / 1024)|number_format(0, ',', ' ') }} КБ,
+                            SHA-256 {{ m.checksum|slice(0, 12) }}…</span>
+                        {% if is_granted('MEDIA_DELETE', m) %}
+                            <br><button type="button" class="button-link danger" data-delete-url="{{ path('media_delete', {id: m.id}) }}"
+                                data-csrf="{{ csrf_token('delete-media-' ~ m.id) }}" data-target="media-{{ m.id }}">Удалить</button>
+                        {% endif %}
+                    </figcaption>
+                </figure>
+            {% else %}
+                <p class="muted" id="gallery-empty">Изображений пока нет.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% if uploadForm %}
+        <section class="card">
+            <h2>Загрузить изображение</h2>
+            {# enctype multipart/form-data form_start добавит сам, потому что в форме есть FileType #}
+            {{ form_start(uploadForm, {attr: {id: 'upload-form', novalidate: 'novalidate'}}) }}
+                {{ form_errors(uploadForm) }}
+                {{ form_row(uploadForm.file) }}
+                <p id="file-message" role="status" class="muted">Файл не выбран.</p>
+                <img id="preview" class="upload-preview" alt="Предпросмотр выбранного файла" hidden>
+                <div class="actions"><button type="submit">Загрузить</button></div>
+            {{ form_end(uploadForm) }}
+        </section>
+    {% endif %}
+{% endblock %}
