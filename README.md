@@ -51,7 +51,7 @@ PHP-веб-разработки (12 лабораторных, в задания�
 | Symfony (`php bin/console about`) | 7.4.27 |
 | MySQL (`mysql --version`) | ______ |
 | Composer (`composer -V`) | 2.__ |
-| PHPUnit (`php bin/phpunit --version`) | 12.5.__ |
+| PHPUnit (`php bin/phpunit --version`) | 13.5.4 (по `bizflow/composer.lock`) |
 
 ## Быстрый запуск на localhost (одной командой)
 
